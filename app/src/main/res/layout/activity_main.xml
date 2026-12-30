@@ -1,15 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true">
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
 
     <ListView android:id="@+id/list"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:clipToPadding="false"
         android:descendantFocusability="afterDescendants"
         android:paddingStart="20dp"
         android:paddingEnd="20dp"
         android:scrollbarStyle="outsideOverlay" />
-</FrameLayout>
+
+    <View
+        android:layout_width="match_parent" android:layout_height="1dp"
+        android:background="?android:attr/listDivider" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="28dp"
+        android:paddingEnd="20dp">
+
+        <TextView android:id="@+id/version"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:textSize="14sp" />
+
+        <Button android:id="@+id/update" style="@android:style/Widget.Material.Button.Borderless.Colored"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/update_check" />
+    </LinearLayout>
+</LinearLayout>

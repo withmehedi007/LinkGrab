@@ -22,14 +22,22 @@ import android.widget.BaseAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ListView
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
 
 /** Permissions, on/off, and the lists of downloaded and failed links. */
 class MainActivity : Activity() {
 
     private enum class Tab { DONE, FAILED, LOG }
 
+    private val scope = MainScope()
     private var tab = Tab.DONE
     private var shown: List<History.Entry> = emptyList()
 
@@ -55,12 +63,73 @@ class MainActivity : Activity() {
         click(R.id.tile) { addTile() }
         click(R.id.accounts) { startActivity(Intent(this, AccountsActivity::class.java)) }
         click(R.id.mode) { GrabService.toggle(this) }
+        click(R.id.update) { update() }
+        findViewById<TextView>(R.id.version).text = getString(R.string.version, Updater.installedVersion(this))
+        setUpVisibility()
         click(R.id.download) {
             when (val found = Links.find(findViewById<EditText>(R.id.link).text)) {
                 is Links.Video -> GrabService.download(this, found.url)
                 else -> toast(R.string.st_not_video)
             }
         }
+    }
+
+    private fun setUpVisibility() {
+        val label = findViewById<TextView>(R.id.visibility_label)
+        val bar = findViewById<SeekBar>(R.id.visibility)
+        // The bar starts at the lowest allowed value. SeekBar itself can only start at 0 on older phones.
+        bar.max = 100 - Prefs.LOWEST_VISIBILITY
+        bar.progress = Prefs.visibility(this) - Prefs.LOWEST_VISIBILITY
+        label.text = getString(R.string.visibility, Prefs.visibility(this))
+        bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar, value: Int, byUser: Boolean) {
+                if (!byUser) return
+                Prefs.setVisibility(this@MainActivity, value + Prefs.LOWEST_VISIBILITY)
+                label.text = getString(R.string.visibility, Prefs.visibility(this@MainActivity))
+            }
+            override fun onStartTrackingTouch(bar: SeekBar) = Unit
+            override fun onStopTrackingTouch(bar: SeekBar) = Unit
+        })
+    }
+
+    private fun update() {
+        val button = findViewById<Button>(R.id.update)
+        val line = findViewById<TextView>(R.id.version)
+        val installed = Updater.installedVersion(this)
+        button.isEnabled = false
+        line.setText(R.string.update_checking)
+        scope.launch {
+            try {
+                val release = withContext(Dispatchers.IO) { Updater.latest() }
+                if (!Updater.isNewer(release.version, installed)) {
+                    line.text = getString(R.string.update_none, installed)
+                    return@launch
+                }
+                if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+                    line.text = getString(R.string.version, installed)
+                    toast(R.string.update_allow)
+                    startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                    return@launch
+                }
+                val file = withContext(Dispatchers.IO) {
+                    Updater.download(applicationContext, release) { percent ->
+                        line.post { line.text = getString(R.string.update_progress, release.version, percent) }
+                    }
+                }
+                line.post { line.text = getString(R.string.update_installing, release.version) }
+                withContext(Dispatchers.IO) { Updater.install(applicationContext, file) }
+            } catch (e: IOException) {
+                EventLog.add("update: $e")
+                line.setText(R.string.update_failed)
+            } finally {
+                button.isEnabled = true
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
     }
 
     override fun onResume() {
@@ -149,7 +218,7 @@ class MainActivity : Activity() {
             }
             val retry = view.findViewById<View>(R.id.retry)
             retry.visibility = if (entry.ok) View.GONE else View.VISIBLE
-            retry.setOnClickListener { GrabService.download(this@MainActivity, entry.url, force = true) }
+            retry.setOnClickListener { GrabService.download(this@MainActivity, entry.url) }
             return view
         }
     }

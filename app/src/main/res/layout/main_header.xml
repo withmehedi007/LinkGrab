@@ -63,6 +63,32 @@
     <LinearLayout
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView android:id="@+id/visibility_label"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:labelFor="@+id/visibility"
+                android:paddingStart="8dp" android:paddingEnd="8dp"
+                android:textSize="14sp" />
+
+            <SeekBar android:id="@+id/visibility"
+                android:layout_width="match_parent" android:layout_height="48dp" />
+        </LinearLayout>
+
+        <app.linkgrab.IconView
+            android:layout_width="42dp" android:layout_height="42dp"
+            android:layout_marginStart="8dp" android:layout_marginEnd="8dp"
+            android:importantForAccessibility="no" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
         android:orientation="horizontal">
 
         <Button android:id="@+id/tab_done" style="@android:style/Widget.Material.Button.Borderless.Colored"

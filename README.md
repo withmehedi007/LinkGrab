@@ -4,7 +4,7 @@ An Android app that downloads TikTok, Instagram and Facebook videos when you cop
 
 [![Download APK](https://img.shields.io/badge/Download-APK-0B6E4F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/withmehedi007/LinkGrab/releases/latest/download/LinkGrab.apk)
 
-For 64-bit Android phones with Android 7 or newer. While this repository is private, the button works only when you are signed in to GitHub with access to it.
+For 64-bit Android phones with Android 7 or newer.
 
 ## How it works
 
@@ -15,19 +15,33 @@ For 64-bit Android phones with Android 7 or newer. While this repository is priv
 
 | Icon | Meaning |
 |---|---|
-| Grey arrow | Waiting for a link |
+| See-through arrow | Waiting for a link. A slider in the app sets how visible it is |
 | Blue ring or number | Downloading, with the percentage |
 | Small orange number | Links waiting in the queue |
 | Green tick | Saved |
 | Red mark | Failed. Tap to try again |
 
-Copying the same video twice downloads it once. Tap the icon to download it again anyway.
+Short messages such as "Link copied" and "Downloaded" jump out next to the icon. If the app misses a link, tap the icon.
+
+## One copy of each video, the best one
+
+When you copy a video that you already have, the app first compares the quality:
+
+- The same or lower quality: nothing is downloaded.
+- Higher quality: the better copy is downloaded, and then the old one is deleted.
+- You deleted the video from the phone: it is downloaded again.
+
+The app only ever deletes videos that it saved itself.
 
 ## First use
 
 1. Install the APK and open LinkGrab.
 2. Allow the popup and notifications, and remove the battery limit.
 3. Add the **Download mode** button to the quick panel. On Samsung phones, add it by hand with the pencil in the panel.
+
+## Updates
+
+**Check for update** at the bottom of the app gets the newest release from this page, checks its checksum and installs it. The first time, Android asks you to allow LinkGrab to install apps. On Samsung phones, Auto Blocker may have to be off while updating.
 
 ## Lists and accounts
 

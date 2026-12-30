@@ -27,6 +27,24 @@ object Gallery {
         return if (Build.VERSION.SDK_INT >= 29) saveNew(context, file, name, type) else saveOld(context, file, name, type)
     }
 
+    /** False when the user deleted the video or moved it to the bin. */
+    fun exists(context: Context, video: String): Boolean = video.isNotEmpty() && runCatching {
+        context.contentResolver.query(Uri.parse(video), arrayOf(MediaStore.Video.Media._ID), null, null, null)
+            ?.use { it.moveToFirst() }
+    }.getOrNull() == true
+
+    /** Android only lets the app delete videos that it saved itself. */
+    fun delete(context: Context, video: String): Boolean =
+        runCatching { context.contentResolver.delete(Uri.parse(video), null, null) > 0 }.getOrDefault(false)
+
+    /** The very first version put the video's id in the file name. */
+    fun hasFileNamed(context: Context, id: String): Boolean = runCatching {
+        context.contentResolver.query(
+            MediaStore.Video.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Video.Media._ID),
+            "${MediaStore.Video.Media.DISPLAY_NAME} LIKE ?", arrayOf("%$id%"), null,
+        )?.use { it.moveToFirst() }
+    }.getOrNull() == true
+
     private fun saveNew(context: Context, file: File, name: String, type: String): Uri {
         val resolver = context.contentResolver
         val values = ContentValues().apply {

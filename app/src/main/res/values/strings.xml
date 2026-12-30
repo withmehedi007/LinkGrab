@@ -58,6 +58,23 @@
     <string name="st_no_link">No link found</string>
     <string name="st_failed">%1$s · tap to retry</string>
 
+    <string name="say_copied">Link copied</string>
+    <string name="say_downloading">Downloading</string>
+    <string name="say_queue">%1$d in queue</string>
+    <string name="say_failed">Failed · %1$s</string>
+    <string name="replaced">replaced %1$s</string>
+
+    <string name="visibility">Icon visibility while waiting: %1$d%%</string>
+    <string name="version">Version %1$s</string>
+    <string name="update_check">Check for update</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_none">Version %1$s · Up to date</string>
+    <string name="update_progress">Downloading %1$s · %2$d%%</string>
+    <string name="update_installing">Installing %1$s…</string>
+    <string name="update_failed">Could not check for updates</string>
+    <string name="update_allow">Allow LinkGrab to install updates, then come back and tap the button again.</string>
+    <string name="update_blocked">The phone blocked the update. On Samsung, turn off Auto Blocker for a moment and try again.</string>
+
     <string name="err_login">Needs login</string>
     <string name="err_account">Account can\'t open this</string>
     <string name="err_blocked">Blocked by the site</string>

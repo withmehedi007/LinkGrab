@@ -10,8 +10,8 @@ android {
         applicationId = "app.linkgrab"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 4
+        versionName = "0.3"
     }
 
     // One APK per processor type: 64-bit phones, older 32-bit phones, PC emulator.

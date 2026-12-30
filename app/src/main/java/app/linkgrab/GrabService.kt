@@ -31,14 +31,12 @@ import kotlinx.coroutines.withContext
 /** Holds download mode: the popup, the queue and the notification. */
 class GrabService : Service() {
 
-    private data class Task(val url: String, val force: Boolean)
-
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private val queue = Channel<Task>(Channel.UNLIMITED)
+    private val queue = Channel<String>(Channel.UNLIMITED)
     private var waiting = 0
     private var busy = false
     private var popup: Popup? = null
-    private var failed: Task? = null
+    private var failed: String? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -52,7 +50,7 @@ class GrabService : Service() {
             videos.enableVibration(false)
             getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(mode, videos))
         }
-        scope.launch { for (task in queue) work(task) }
+        scope.launch { for (url in queue) work(url) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -61,9 +59,7 @@ class GrabService : Service() {
         when (intent?.action) {
             ACTION_ON -> turnOn()
             ACTION_OFF -> turnOff()
-            ACTION_DOWNLOAD -> intent.getStringExtra(EXTRA_URL)?.let {
-                add(Task(it, intent.getBooleanExtra(EXTRA_FORCE, false)))
-            }
+            ACTION_DOWNLOAD -> intent.getStringExtra(EXTRA_URL)?.let(::add)
         }
         stopIfIdle()
         return START_NOT_STICKY
@@ -73,7 +69,8 @@ class GrabService : Service() {
         if (modeOn || !Settings.canDrawOverlays(this)) return
         openPopup()
         popup?.watching = true
-        if (!busy) say(Popup.Idle, getString(R.string.st_waiting))
+        if (!busy) say(Look.Idle, getString(R.string.st_waiting))
+        tell(getString(R.string.st_waiting))
         setMode(true)
         EventLog.add("mode on")
     }
@@ -115,64 +112,73 @@ class GrabService : Service() {
 
     private fun copied(text: CharSequence, byTap: Boolean) {
         when (val found = Links.find(text)) {
-            is Links.Video -> add(Task(found.url, force = byTap))
-            Links.NotVideo -> toast(getString(R.string.st_not_video))
-            Links.Nothing -> if (byTap) toast(getString(R.string.st_no_link))
+            is Links.Video -> {
+                if (!busy && waiting == 0) tell(getString(R.string.say_copied))
+                add(found.url)
+            }
+            Links.NotVideo -> tell(getString(R.string.st_not_video))
+            Links.Nothing -> if (byTap) tell(getString(R.string.st_no_link))
         }
     }
 
     private fun retryFailed(): Boolean {
-        val task = failed ?: return false
-        add(task.copy(force = true))
+        add(failed ?: return false)
         return true
     }
 
-    private fun add(task: Task) {
+    private fun add(url: String) {
         failed = null
         waiting++
-        EventLog.add("queued ${task.url}")
+        EventLog.add("queued $url")
         openPopup()
-        if (busy) say(look, status)
-        queue.trySend(task)
+        if (busy) {
+            say(look, status)
+            tell(getString(R.string.say_queue, waiting))
+        }
+        queue.trySend(url)
     }
 
-    private suspend fun work(task: Task) {
+    private suspend fun work(url: String) {
         waiting--
         busy = true
         val lock = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "linkgrab:download")
         lock.acquire(20 * 60 * 1000L)
         try {
-            say(Popup.Working, getString(R.string.st_preparing))
+            say(Look.Working, getString(R.string.st_preparing))
+            tell(getString(R.string.say_downloading))
             val result = withContext(Dispatchers.IO) {
-                Engine.prepare(applicationContext) { post(Popup.Working, getString(R.string.st_updating)) }
-                post(Popup.Working, getString(R.string.st_starting))
+                Engine.prepare(applicationContext) { post(Look.Working, getString(R.string.st_updating)) }
+                post(Look.Working, getString(R.string.st_starting))
                 Engine.download(
-                    applicationContext, task.url, task.force,
-                    onProgress = { post(Popup.Percent(it), getString(R.string.st_progress, it)) },
-                    onSaving = { post(Popup.Working, getString(R.string.st_saving)) },
-                ).also { if (it is Engine.Saved) remember(task.url, it.videos) }
+                    applicationContext, url,
+                    onProgress = { post(Look.Percent(it), getString(R.string.st_progress, it)) },
+                    onSaving = { post(Look.Working, getString(R.string.st_saving)) },
+                ).also { if (it is Engine.Saved) remember(url, it.videos) }
             }
             when (result) {
                 is Engine.Saved -> {
                     result.videos.forEach(::announce)
-                    finish(Popup.Done, getString(R.string.st_done, result.videos.first().quality))
+                    tell(getString(R.string.downloaded))
+                    finish(Look.Done, getString(R.string.st_done, result.videos.first().quality))
                 }
-                Engine.AlreadyHave -> {
-                    EventLog.add("already downloaded")
-                    toast(getString(R.string.st_already))
-                    finish(Popup.Done, getString(R.string.st_already))
+                is Engine.AlreadyHave -> {
+                    val text = listOf(getString(R.string.st_already), result.quality).filter { it.isNotEmpty() }.joinToString(" · ")
+                    EventLog.add(text)
+                    tell(text)
+                    finish(Look.Done, text)
                 }
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            failed = task
+            failed = url
             val problem = (e as? Engine.Failure)?.problem ?: Engine.Problem.OTHER
             EventLog.add("failed ($problem): ${e.message}")
-            withContext(Dispatchers.IO) { rememberFailure(task.url, problem) }
-            announceFailure(task.url, problem)
-            finish(Popup.Failed, getString(R.string.st_failed, getString(reason(problem))))
+            withContext(Dispatchers.IO) { rememberFailure(url, problem) }
+            announceFailure(url, problem)
+            tell(getString(R.string.say_failed, getString(reason(problem))))
+            finish(Look.Failed, getString(R.string.st_failed, getString(reason(problem))))
         } finally {
             if (lock.isHeld) lock.release()
             busy = false
@@ -183,7 +189,10 @@ class GrabService : Service() {
     private fun remember(url: String, videos: List<Engine.Video>) = History.of(this).add(
         url,
         videos.map {
-            History.Entry(url, true, System.currentTimeMillis(), it.site, it.account, it.quality, it.uri?.toString().orEmpty())
+            History.Entry(
+                url, true, System.currentTimeMillis(), it.site, it.account, it.quality, it.uri?.toString().orEmpty(),
+                id = it.id, side = it.side, offered = it.offered,
+            )
         },
     )
 
@@ -194,27 +203,27 @@ class GrabService : Service() {
     private var lastPosted = ""
 
     /** Called from the download thread. Repeated identical progress is dropped. */
-    private fun post(look: Popup.Look, text: String) {
+    private fun post(look: Look, text: String) {
         if (text == lastPosted) return
         lastPosted = text
         scope.launch { if (busy) say(look, text) }
     }
 
-    private fun finish(look: Popup.Look, text: String) {
+    private fun finish(look: Look, text: String) {
         busy = false
         lastPosted = ""
         say(look, text)
-        if (look != Popup.Done) return
+        if (look != Look.Done) return
         scope.launch {
             delay(RESULT_VISIBLE_MS)
-            if (modeOn && !busy && status == text) say(Popup.Idle, getString(R.string.st_waiting))
+            if (modeOn && !busy && status == text) say(Look.Idle, getString(R.string.st_waiting))
         }
     }
 
-    private var look: Popup.Look = Popup.Idle
+    private var look: Look = Look.Idle
     private var status = ""
 
-    private fun say(look: Popup.Look, text: String) {
+    private fun say(look: Look, text: String) {
         this.look = look
         status = text
         val full = if (waiting > 0) getString(R.string.st_queue, text, waiting) else text
@@ -222,14 +231,18 @@ class GrabService : Service() {
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(full))
     }
 
-    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+    /** A few words next to the icon. Without permission to show the icon, a normal Android message. */
+    private fun tell(text: String) {
+        popup?.tell(text) ?: Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+    }
 
     /** One notification per video: "Downloaded · Stove On" above "TikTok · 720p · Tap to play". Two lines, so nothing is cut off. */
     private fun announce(video: Engine.Video) {
         val id = nextId++
         val open = if (video.uri == null) Intent(this, MainActivity::class.java) else openVideo(video.uri)
         val title = "${getString(R.string.downloaded)} · ${video.account}"
-        val text = listOf(video.site, video.quality, getString(R.string.tap_to_play))
+        val replaced = if (video.replaced.isEmpty()) "" else getString(R.string.replaced, video.replaced)
+        val text = listOf(video.site, video.quality, replaced.ifEmpty { getString(R.string.tap_to_play) })
             .filter { it.isNotEmpty() }.joinToString(" · ")
         show(id, title, text, video.picture,
             PendingIntent.getActivity(this, id, open, PendingIntent.FLAG_IMMUTABLE))
@@ -237,7 +250,7 @@ class GrabService : Service() {
 
     private fun announceFailure(url: String, problem: Engine.Problem) {
         val id = nextId++
-        val again = intentFor(this, ACTION_DOWNLOAD, url, force = true)
+        val again = intentFor(this, ACTION_DOWNLOAD, url)
         val retry = if (Build.VERSION.SDK_INT >= 26) {
             PendingIntent.getForegroundService(this, id, again, PendingIntent.FLAG_IMMUTABLE)
         } else {
@@ -295,7 +308,6 @@ class GrabService : Service() {
         private const val ACTION_OFF = "app.linkgrab.OFF"
         private const val ACTION_DOWNLOAD = "app.linkgrab.DOWNLOAD"
         private const val EXTRA_URL = "url"
-        private const val EXTRA_FORCE = "force"
         private const val RESULT_VISIBLE_MS = 4000L
 
         @Volatile
@@ -308,8 +320,7 @@ class GrabService : Service() {
 
         fun toggle(context: Context) = send(context, intentFor(context, if (modeOn) ACTION_OFF else ACTION_ON))
 
-        fun download(context: Context, url: String, force: Boolean = false) =
-            send(context, intentFor(context, ACTION_DOWNLOAD, url, force))
+        fun download(context: Context, url: String) = send(context, intentFor(context, ACTION_DOWNLOAD, url))
 
         fun openVideo(uri: Uri): Intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/*")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -324,8 +335,8 @@ class GrabService : Service() {
             Engine.Problem.OTHER -> R.string.err_other
         }
 
-        private fun intentFor(context: Context, action: String, url: String? = null, force: Boolean = false) =
-            Intent(context, GrabService::class.java).setAction(action).putExtra(EXTRA_URL, url).putExtra(EXTRA_FORCE, force)
+        private fun intentFor(context: Context, action: String, url: String? = null) =
+            Intent(context, GrabService::class.java).setAction(action).putExtra(EXTRA_URL, url)
 
         private fun send(context: Context, intent: Intent) = ContextCompat.startForegroundService(context, intent)
     }
