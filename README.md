@@ -2,7 +2,7 @@
 
 An Android app that downloads TikTok, Instagram and Facebook videos when you copy their link.
 
-[![Download APK](https://img.shields.io/badge/Download-APK-0B6E4F?style=for-the-badge&logo=android&logoColor=white)](../../releases/latest/download/LinkGrab.apk)
+[![Download APK](https://img.shields.io/badge/Download-APK-0B6E4F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/withmehedi007/LinkGrab/releases/latest/download/LinkGrab.apk)
 
 For 64-bit Android phones with Android 7 or newer. While this repository is private, the button works only when you are signed in to GitHub with access to it.
 
