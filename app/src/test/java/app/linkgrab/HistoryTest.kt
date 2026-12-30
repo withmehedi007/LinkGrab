@@ -63,6 +63,14 @@ class HistoryTest {
         assertEquals(720, History(file).find("TikTok", "7")?.offered)
     }
 
+    @Test fun linksWithoutVideoLeaveTheFailedList() {
+        val history = History(file)
+        history.add("photo", listOf(bad("photo")))
+        history.add("other", listOf(bad("other")))
+        history.forgetFailure("photo")
+        assertEquals(listOf("other"), History(file).list(ok = false).map { it.url })
+    }
+
     @Test fun newestFirstAndDamagedLinesAreSkipped() {
         History(file).apply { add("1", listOf(ok("1"))); add("2", listOf(ok("2"))) }
         file.appendText("\n{broken")

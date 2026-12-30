@@ -23,7 +23,7 @@
                 android:textColor="?android:attr/textColorPrimary"
                 android:textSize="16sp" />
 
-            <TextView
+            <TextView android:id="@+id/hint"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:text="@string/login_hint"
                 android:textSize="13sp" />

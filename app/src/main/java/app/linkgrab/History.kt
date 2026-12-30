@@ -21,6 +21,8 @@ class History(private val file: File) {
         /** Shorter side of the saved picture in pixels, and the size the site said it offered. */
         val side: Int = 0,
         val offered: Int = 0,
+        /** Whether the user's account was needed to download it. */
+        val withAccount: Boolean = false,
     )
 
     private var entries: List<Entry> = read()
@@ -41,6 +43,9 @@ class History(private val file: File) {
         save(results + entries.filterNot { (it.url == url && !it.ok) || (it.ok && (it.site to it.id) in fresh) })
     }
 
+    /** Takes a link off the failed list. */
+    fun forgetFailure(url: String) = add(url, emptyList())
+
     /** Notes what the site offers now, so the same offer is not tried again. */
     @Synchronized
     fun setOffered(entry: Entry, offered: Int) = save(entries.map { if (it == entry) it.copy(offered = offered) else it })
@@ -60,12 +65,13 @@ class History(private val file: File) {
         .put("url", entry.url).put("ok", entry.ok).put("time", entry.time).put("site", entry.site)
         .put("account", entry.account).put("quality", entry.quality)
         .put("video", entry.videoUri).put("problem", entry.problem)
-        .put("id", entry.id).put("side", entry.side).put("offered", entry.offered).toString()
+        .put("id", entry.id).put("side", entry.side).put("offered", entry.offered).put("with_account", entry.withAccount).toString()
 
     private fun parse(json: JSONObject) = Entry(
         json.getString("url"), json.getBoolean("ok"), json.getLong("time"), json.optString("site"),
         json.optString("account"), json.optString("quality"), json.optString("video"), json.optString("problem"),
         json.optString("id"), json.optInt("side"), json.optInt("offered"),
+        json.optBoolean("with_account"),
     )
 
     companion object {

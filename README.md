@@ -23,6 +23,10 @@ For 64-bit Android phones with Android 7 or newer.
 
 Short messages such as "Link copied" and "Downloaded" jump out next to the icon. If the app misses a link, tap the icon.
 
+The small LinkGrab icon in the status bar changes in the same way. Finished videos wait silently in the notification panel, nothing drops down over the video you are watching.
+
+Posts without a video, such as photos and text, are skipped.
+
 ## One copy of each video, the best one
 
 When you copy a video that you already have, the app first compares the quality:
@@ -45,8 +49,10 @@ The app only ever deletes videos that it saved itself.
 
 ## Lists and accounts
 
-- **Downloaded** and **Failed** keep the links apart. Failed links show the reason and a Retry button.
+- **Downloaded** shows every saved video with its picture. Tap one to play it.
+- **Failed** shows the reason, with buttons to copy the link or try again. **Copy all links** copies the whole list.
 - **Accounts** is optional. The app always tries without a login first, and uses an account only when that fails. You log in on the site's own page. The password is not saved. The login cookies stay in the app's private storage on the phone. Use a spare account, because sites can block accounts used for downloading.
+- The Accounts page shows which account is connected. The reload button asks the site whether it still is. Tap an account to open the site with it. Videos that needed the account are marked "with account".
 
 ## Why the icon must stay on the screen
 

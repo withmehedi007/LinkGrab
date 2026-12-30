@@ -3,18 +3,23 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
-    android:minHeight="64dp"
+    android:minHeight="72dp"
     android:orientation="horizontal"
-    android:paddingStart="8dp"
-    android:paddingEnd="0dp">
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
+
+    <ImageView android:id="@+id/thumb"
+        android:layout_width="56dp" android:layout_height="56dp"
+        android:layout_marginEnd="12dp"
+        android:background="@drawable/thumb_shape"
+        android:clipToOutline="true"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:orientation="vertical"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp">
+        android:orientation="vertical">
 
         <TextView android:id="@+id/title"
             android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -28,8 +33,17 @@
             android:textSize="13sp" />
     </LinearLayout>
 
-    <Button android:id="@+id/retry" style="@android:style/Widget.Material.Button.Borderless.Colored"
-        android:layout_width="wrap_content" android:layout_height="48dp"
+    <ImageButton android:id="@+id/copy" style="@android:style/Widget.Material.Button.Borderless"
+        android:layout_width="48dp" android:layout_height="48dp"
+        android:contentDescription="@string/copy_link"
         android:focusable="false"
-        android:text="@string/retry" />
+        android:padding="12dp"
+        android:src="@drawable/ic_copy" />
+
+    <ImageButton android:id="@+id/retry" style="@android:style/Widget.Material.Button.Borderless"
+        android:layout_width="48dp" android:layout_height="48dp"
+        android:contentDescription="@string/retry"
+        android:focusable="false"
+        android:padding="12dp"
+        android:src="@drawable/ic_reload" />
 </LinearLayout>

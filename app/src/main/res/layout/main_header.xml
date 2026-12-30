@@ -104,6 +104,12 @@
             android:text="@string/tab_log" android:textAllCaps="false" />
     </LinearLayout>
 
+    <Button android:id="@+id/copy_all" style="@android:style/Widget.Material.Button.Borderless.Colored"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="end"
+        android:text="@string/copy_all"
+        android:visibility="gone" />
+
     <TextView android:id="@+id/note"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:padding="8dp"

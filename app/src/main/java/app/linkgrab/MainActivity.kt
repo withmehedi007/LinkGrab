@@ -6,6 +6,8 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.app.StatusBarManager
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -21,11 +23,13 @@ import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.ListView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -38,6 +42,8 @@ class MainActivity : Activity() {
     private enum class Tab { DONE, FAILED, LOG }
 
     private val scope = MainScope()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val pictures = Dispatchers.IO.limitedParallelism(2)
     private var tab = Tab.DONE
     private var shown: List<History.Entry> = emptyList()
 
@@ -53,6 +59,7 @@ class MainActivity : Activity() {
         click(R.id.tab_done) { choose(Tab.DONE) }
         click(R.id.tab_failed) { choose(Tab.FAILED) }
         click(R.id.tab_log) { choose(Tab.LOG) }
+        click(R.id.copy_all) { copy(shown.joinToString("\n") { it.url }) }
         val app = Uri.parse("package:$packageName")
         click(R.id.overlay) { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app)) }
         click(R.id.notify) {
@@ -183,6 +190,7 @@ class MainActivity : Activity() {
             Tab.LOG -> EventLog.text().ifEmpty { getString(R.string.empty_log) }
         }
         note.visibility = if (shown.isEmpty()) View.VISIBLE else View.GONE
+        show(R.id.copy_all, tab == Tab.FAILED && shown.size > 1)
         rows.notifyDataSetChanged()
     }
 
@@ -208,19 +216,54 @@ class MainActivity : Activity() {
             )
             val title = view.findViewById<TextView>(R.id.title)
             val detail = view.findViewById<TextView>(R.id.detail)
+            title.maxLines = if (entry.ok) 1 else 2
             if (entry.ok) {
                 title.text = listOf(entry.account, entry.quality).filter { it.isNotEmpty() }.joinToString(" · ")
-                detail.text = "${entry.site} · $time"
+                val account = if (entry.withAccount) getString(R.string.with_account) else ""
+                detail.text = listOf(entry.site, time, account).filter { it.isNotEmpty() }.joinToString(" · ")
             } else {
-                val problem = Engine.Problem.entries.find { it.name == entry.problem } ?: Engine.Problem.OTHER
+                val problem = Problem.entries.find { it.name == entry.problem } ?: Problem.OTHER
                 title.text = "${entry.site} · ${getString(GrabService.reason(problem))}"
                 detail.text = "$time\n${entry.url.removePrefix("https://").removePrefix("www.")}"
             }
+            val whenFailed = if (entry.ok) View.GONE else View.VISIBLE
             val retry = view.findViewById<View>(R.id.retry)
-            retry.visibility = if (entry.ok) View.GONE else View.VISIBLE
+            retry.visibility = whenFailed
             retry.setOnClickListener { GrabService.download(this@MainActivity, entry.url) }
+            val copy = view.findViewById<View>(R.id.copy)
+            copy.visibility = whenFailed
+            copy.setOnClickListener { copy(entry.url) }
+            val thumb = view.findViewById<ImageView>(R.id.thumb)
+            thumb.visibility = if (entry.ok) View.VISIBLE else View.GONE
+            showThumb(thumb, entry.videoUri)
             return view
         }
+    }
+
+    private fun showThumb(view: ImageView, video: String) {
+        // Rows are reused while scrolling, so remember which video this row is for now.
+        view.tag = video
+        val ready = Thumbs.cached(video)
+        view.scaleType = ImageView.ScaleType.CENTER_CROP
+        view.setImageBitmap(ready)
+        if (ready != null || video.isEmpty()) return
+        scope.launch {
+            val picture = withContext(pictures) { Thumbs.load(applicationContext, video) }
+            if (view.tag != video) return@launch
+            if (picture != null) {
+                view.setImageBitmap(picture)
+            } else {
+                view.scaleType = ImageView.ScaleType.CENTER
+                view.setImageResource(R.drawable.ic_gone)
+            }
+        }
+    }
+
+    /** The label tells the floating icon that this was copied here and is not a new link to download. */
+    private fun copy(text: String) {
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(Popup.OWN_CLIP, text))
+        // Newer Android shows by itself what was copied.
+        if (Build.VERSION.SDK_INT < 33) toast(R.string.say_copied)
     }
 
     /** Plays a downloaded video, or shows a failed link in its own app. */

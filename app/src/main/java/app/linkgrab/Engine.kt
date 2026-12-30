@@ -22,7 +22,6 @@ import kotlin.math.abs
 
 /** Runs yt-dlp on the phone. Every function here blocks, so call it from a background thread. */
 object Engine {
-    enum class Problem { LOGIN, ACCOUNT, BLOCKED, NETWORK, NO_VIDEO, SPACE, OTHER }
     class Failure(val problem: Problem, detail: String) : Exception(detail)
 
     sealed interface Result
@@ -35,10 +34,12 @@ object Engine {
         val id: String, val side: Int, val offered: Int,
         /** Quality of the older copy that was deleted, or empty. */
         val replaced: String,
+        val withAccount: Boolean,
     )
 
     private const val FACTS = "%(.{id,extractor,uploader,channel,width,height,duration})j"
 
+    private const val ASK_AGAIN_AFTER_MS = 2000L
     private const val UPDATE_EVERY_MS = 24 * 60 * 60 * 1000L
     private const val BROWSER =
         "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36"
@@ -105,17 +106,26 @@ object Engine {
     fun download(context: Context, link: String, onProgress: (Int) -> Unit, onSaving: () -> Unit): Result {
         val url = if (Links.needsResolving(link)) resolve(link) else link
         try {
-            return fetch(context, url, null, onProgress, onSaving)
+            return try {
+                fetch(context, url, null, onProgress, onSaving)
+            } catch (e: Failure) {
+                if (!Problems.worthAskingAgain(e.message.orEmpty())) throw e
+                EventLog.add("empty answer from Instagram, asking once more")
+                Thread.sleep(ASK_AGAIN_AFTER_MS)
+                fetch(context, url, null, onProgress, onSaving)
+            }
         } catch (e: Failure) {
-            val login = Accounts.file(context, Links.siteName(url))
-            if (login == null || e.problem == Problem.NETWORK || e.problem == Problem.SPACE) throw e
+            val site = Links.siteName(url)
+            if (e.problem == Problem.UNCLEAR && AccountCheck.isPublicFacebookPost(url)) {
+                throw Failure(Problem.NO_VIDEO, "a public post without a video")
+            }
+            val login = Accounts.file(context, site)
+            if (login == null || !Problems.accountCanHelp(e.problem)) throw e
             EventLog.add("failed (${e.problem}), trying again with the account")
             try {
                 return fetch(context, url, login, onProgress, onSaving)
             } catch (again: Failure) {
-                // A login that expired or lacks access gives all kinds of errors, so name the account as the cause.
-                val unrelated = again.problem == Problem.NETWORK || again.problem == Problem.SPACE
-                throw if (unrelated || e.problem != Problem.LOGIN) again else Failure(Problem.ACCOUNT, again.message.orEmpty())
+                throw Failure(Problems.afterAccount(e.problem, again.problem), again.message.orEmpty())
             }
         }
     }
@@ -181,16 +191,17 @@ object Engine {
         return request
     }
 
-    private fun run(request: YoutubeDLRequest, onProgress: (Int) -> Unit = {}): String = try {
+    private fun run(request: YoutubeDLRequest, url: String, onProgress: (Int) -> Unit = {}): String = try {
         YoutubeDL.execute(request, null, false) { percent, _, _ ->
             if (percent >= 0) onProgress(percent.toInt().coerceIn(0, 100))
         }.out
     } catch (e: YoutubeDLException) {
-        throw Failure(classify(e.message.orEmpty()), errorLine(e.message.orEmpty()))
+        val output = e.message.orEmpty()
+        throw Failure(Problems.classify(output, Links.siteName(url)), Problems.errorLine(output))
     }
 
     private fun lookUp(context: Context, url: String, login: File?): List<Facts> =
-        readFacts(run(request(context, url, login).addOption("--print", FACTS)).lines())
+        readFacts(run(request(context, url, login).addOption("--print", FACTS), url).lines())
 
     /** One line of JSON per video. */
     private fun readFacts(lines: List<String>): List<Facts> =
@@ -215,8 +226,10 @@ object Engine {
                 request.addOption("--download-archive", File(context.filesDir, "downloaded.txt").absolutePath)
             }
             val started = System.currentTimeMillis()
-            run(request, onProgress)
+            val failure = runCatching { run(request, url, onProgress) }.exceptionOrNull()
             val files = folder.listFiles { f -> f.extension in videoTypes }.orEmpty()
+            // A post can mix photos and videos. yt-dlp then reports an error for the photos, but the videos are fine.
+            if (failure != null && (failure !is Failure || files.isEmpty())) throw failure
             if (files.isEmpty()) return null
             onSaving()
             val facts = readFacts(if (details.exists()) details.readLines() else emptyList())
@@ -243,6 +256,7 @@ object Engine {
                 Video(
                     site, account, picture.quality, uri, picture.thumbnail,
                     about?.id.orEmpty(), picture.side, offered, if (replaced) old?.quality.orEmpty() else "",
+                    withAccount = login != null,
                 )
             }
             return if (videos.isEmpty()) AlreadyHave(kept) else Saved(videos)
@@ -308,22 +322,6 @@ object Engine {
             throw Failure(Problem.NETWORK, e.toString())
         }
         return current
-    }
-
-    private fun errorLine(stderr: String) =
-        (stderr.lines().lastOrNull { it.startsWith("ERROR") } ?: stderr.takeLast(300)).take(300)
-
-    private fun classify(stderr: String): Problem {
-        val text = errorLine(stderr).lowercase()
-        return when {
-            "no space left" in text -> Problem.SPACE
-            "ip address is blocked" in text || "http error 403" in text || "http error 429" in text -> Problem.BLOCKED
-            "login" in text || "logged-in" in text || "log in" in text || "cookies" in text || "private" in text -> Problem.LOGIN
-            "timed out" in text || "resolve" in text || "unreachable" in text || "connection" in text ||
-                "no address associated" in text -> Problem.NETWORK
-            "unsupported url" in text || "no video" in text -> Problem.NO_VIDEO
-            else -> Problem.OTHER
-        }
     }
 
     private val videoTypes = setOf("mp4", "mkv", "webm", "mov")

@@ -177,23 +177,27 @@ class Popup(
             if (!byTap && about.timestamp <= lastSeen) return
             lastSeen = about.timestamp
         }
+        if (!byTap && about.label == OWN_CLIP) return
         if (Build.VERSION.SDK_INT >= 33 && about.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) == true) return
         val text = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context) ?: ""
         EventLog.add("read clipboard in ${SystemClock.uptimeMillis() - checkStarted} ms, tap=$byTap")
         onCopied(text, byTap)
     }
 
-    private companion object {
-        const val SIZE_DP = 42
-        const val RESTING = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+    companion object {
+        /** Marks links copied from this app's own list. */
+        const val OWN_CLIP = "LinkGrab"
+
+        private const val SIZE_DP = 42
+        private const val RESTING = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
             WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
 
         /** Has focus, but ALT_FOCUSABLE_IM leaves the keyboard with the app the user is typing in. */
-        const val CHECKING = WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM or
+        private const val CHECKING = WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM or
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
             WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
-        val CHECK_AFTER_MS = longArrayOf(700, 2000, 4500)
-        const val FOCUS_TIMEOUT_MS = 500L
+        private val CHECK_AFTER_MS = longArrayOf(700, 2000, 4500)
+        private const val FOCUS_TIMEOUT_MS = 500L
     }
 }

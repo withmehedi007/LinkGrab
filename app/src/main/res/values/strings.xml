@@ -6,7 +6,10 @@
     <string name="channel_name">Download mode</string>
     <string name="channel_videos">Downloaded videos</string>
     <string name="downloaded">Downloaded</string>
-    <string name="not_downloaded">Not downloaded · %1$s</string>
+    <plurals name="videos_saved">
+        <item quantity="one">%1$d video downloaded</item>
+        <item quantity="other">%1$d videos downloaded</item>
+    </plurals>
     <string name="tap_to_play">Tap to play</string>
 
     <string name="intro">Allow the items below, then turn on download mode. After that, copy a video link in TikTok, Instagram or Facebook and it downloads by itself.</string>
@@ -27,6 +30,8 @@
     <string name="empty_failed">Links that could not be downloaded are kept here, so you can try them again.</string>
     <string name="empty_log">Nothing yet.</string>
     <string name="retry">Retry</string>
+    <string name="copy_link">Copy link</string>
+    <string name="copy_all">Copy all links</string>
     <string name="cannot_open">No app can open this</string>
     <string name="video_gone">This video is no longer on the phone</string>
     <string name="tile_steps_title">Add the button by hand</string>
@@ -39,6 +44,17 @@
     <string name="accounts_intro">Optional. LinkGrab always tries without an account first. It uses an account only when a video needs a login.\n\nUse a spare account, because sites can block accounts used for downloading. Your password is not saved, only the login cookies, on this phone.</string>
     <string name="account_none">No account</string>
     <string name="account_added">Account added</string>
+    <string name="account_checking">Checking…</string>
+    <string name="account_connected">Connected · %1$s</string>
+    <string name="account_logged_out">Logged out. Log in again.</string>
+    <string name="account_attention">The site wants you to confirm something. Tap to open.</string>
+    <string name="account_unknown">Could not check. Tap to open and look.</string>
+    <string name="account_checked">Checked %1$s</string>
+    <string name="account_reload">Check %1$s account</string>
+    <string name="account_login">Log in</string>
+    <string name="open_hint">This is your connected account</string>
+    <string name="done">Done</string>
+    <string name="with_account">with account</string>
     <string name="account_add">Add</string>
     <string name="account_remove">Remove</string>
     <string name="account_remove_ask">Remove the %1$s account from LinkGrab?</string>
@@ -61,6 +77,7 @@
     <string name="say_copied">Link copied</string>
     <string name="say_downloading">Downloading</string>
     <string name="say_queue">%1$d in queue</string>
+    <string name="say_no_video">No video, skipped</string>
     <string name="say_failed">Failed · %1$s</string>
     <string name="replaced">replaced %1$s</string>
 
@@ -80,6 +97,7 @@
     <string name="err_blocked">Blocked by the site</string>
     <string name="err_network">No connection</string>
     <string name="err_no_video">No video here</string>
+    <string name="err_unclear">No video, or needs login</string>
     <string name="err_space">Phone storage is full</string>
     <string name="err_other">Download failed</string>
 
