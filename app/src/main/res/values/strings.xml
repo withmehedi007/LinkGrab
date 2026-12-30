@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LinkGrab</string>
+    <string name="tile_label">Download mode</string>
+    <string name="share_label">Download video</string>
+    <string name="channel_name">Download mode</string>
+    <string name="channel_videos">Downloaded videos</string>
+    <string name="downloaded">Downloaded</string>
+    <string name="not_downloaded">Not downloaded · %1$s</string>
+    <string name="tap_to_play">Tap to play</string>
+
+    <string name="intro">Allow the items below, then turn on download mode. After that, copy a video link in TikTok, Instagram or Facebook and it downloads by itself.</string>
+    <string name="perm_overlay">Allow the popup</string>
+    <string name="perm_notify">Allow notifications</string>
+    <string name="perm_storage">Allow saving videos</string>
+    <string name="perm_battery">Remove battery limit</string>
+    <string name="add_tile">Add button to notification panel</string>
+    <string name="add_tile_manual">Pull down the panel, tap Edit, then drag in the \"Download mode\" button.</string>
+    <string name="mode_on">Turn on download mode</string>
+    <string name="mode_off">Turn off download mode</string>
+    <string name="link_hint">Or paste a link here</string>
+    <string name="download">Download</string>
+    <string name="tab_done">Downloaded (%1$d)</string>
+    <string name="tab_failed">Failed (%1$d)</string>
+    <string name="tab_log">Log</string>
+    <string name="empty_done">Downloaded videos appear here. Tap one to play it.</string>
+    <string name="empty_failed">Links that could not be downloaded are kept here, so you can try them again.</string>
+    <string name="empty_log">Nothing yet.</string>
+    <string name="retry">Retry</string>
+    <string name="cannot_open">No app can open this</string>
+    <string name="video_gone">This video is no longer on the phone</string>
+    <string name="tile_steps_title">Add the button by hand</string>
+    <string name="tile_steps">On Samsung phones, adding it from here puts it at the very bottom.\n\n1. Pull down the quick panel and tap the pencil.\n2. Edit the group of round buttons.\n3. Add LinkGrab where you want it.\n\nIf it says \"Already added\", remove the LinkGrab button at the bottom first.</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+
+    <string name="accounts">Accounts</string>
+    <string name="accounts_intro">Optional. LinkGrab always tries without an account first. It uses an account only when a video needs a login.\n\nUse a spare account, because sites can block accounts used for downloading. Your password is not saved, only the login cookies, on this phone.</string>
+    <string name="account_none">No account</string>
+    <string name="account_added">Account added</string>
+    <string name="account_add">Add</string>
+    <string name="account_remove">Remove</string>
+    <string name="account_remove_ask">Remove the %1$s account from LinkGrab?</string>
+    <string name="account_saved">%1$s account added</string>
+    <string name="login_hint">Log in, then tap Save</string>
+
+    <string name="st_waiting">Copy a link</string>
+    <string name="st_preparing">Preparing…</string>
+    <string name="st_updating">Updating engine…</string>
+    <string name="st_starting">Starting…</string>
+    <string name="st_progress">%1$d%%</string>
+    <string name="st_saving">Saving…</string>
+    <string name="st_done">Saved %1$s</string>
+    <string name="st_already">Already downloaded</string>
+    <string name="st_queue">%1$s · %2$d waiting</string>
+    <string name="st_not_video">Not a video link</string>
+    <string name="st_no_link">No link found</string>
+    <string name="st_failed">%1$s · tap to retry</string>
+
+    <string name="err_login">Needs login</string>
+    <string name="err_account">Account can\'t open this</string>
+    <string name="err_blocked">Blocked by the site</string>
+    <string name="err_network">No connection</string>
+    <string name="err_no_video">No video here</string>
+    <string name="err_space">Phone storage is full</string>
+    <string name="err_other">Download failed</string>
+
+    <string name="stop">Turn off</string>
+</resources>
